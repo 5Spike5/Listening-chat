@@ -1,0 +1,3 @@
+spring:
+  application:
+    name: Electron-vue3-TS-Vite-ListeningChat
