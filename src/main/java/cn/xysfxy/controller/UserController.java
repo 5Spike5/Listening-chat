@@ -60,10 +60,10 @@ public class UserController {
     public Result Login(String username,String password){
         User user = userService.getOne(new LambdaQueryWrapper<User>()
                 .eq(User::getUsername,username));
-        System.out.println(user.toString());
         if (user == null){
             return Result.error("用户不存在");
         }
+        System.out.println(user.toString());
         //如果用户存在则比对密码
         if (DigestUtils.md5DigestAsHex(password.getBytes()).equals(user.getPassword())){
             //获取时间戳

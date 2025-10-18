@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
 public class User {
     @NotNull
     @TableId(type = IdType.ASSIGN_ID)
-    private Integer id;
+    private Long id;
 
     @TableField("username")
     @Pattern(regexp = "\\w{5,16}")
@@ -38,21 +38,36 @@ public class User {
     @Pattern(regexp = "\\w{2,16}")
     private String nickname;
 
-    @TableField("user_type")
-    private String userType;
-
     @TableField("email")
     @Email
     private String email;
 
-    @TableField("register_time")
+    @TableField("gender")
+    private String gender;
+
+    @TableField("signature")
+    private String signature;
+
+    @TableField("status")
+    private Integer status;
+
+    @TableField("is_online")
+    private boolean isOnline;
+
+    @TableField("last_login_time")
+    private LocalDateTime lastLoginTime;
+
+    @TableField("create_time")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
-    private LocalDateTime registerTime;
+    private LocalDateTime createTime;
+
+    @TableField("update_time")
+    private LocalDateTime updateTime;
 
     @TableField("user_pic")
     @URL
     private String userPic;
 
     @TableField("is_deleted")
-    private boolean isDeleted;
+    private boolean isDelete;
 }

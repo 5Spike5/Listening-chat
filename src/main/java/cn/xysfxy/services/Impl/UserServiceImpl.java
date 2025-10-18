@@ -26,8 +26,6 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         user.setPassword(encryptedPwd);
         user.setNickname(registerDTO.getNickname());
         user.setEmail(registerDTO.getEmail());
-        user.setUserType("user");
-        user.setRegisterTime(LocalDateTime.now());
         userMapper.insert(user);
     }
 }
