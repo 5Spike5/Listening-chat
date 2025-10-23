@@ -1,10 +1,46 @@
 package cn.xysfxy.mapper;
 
+import cn.xysfxy.POJO.DTO.FriendListDTO;
+import cn.xysfxy.POJO.DTO.FriendRequestListDTO;
 import cn.xysfxy.POJO.Friend;
-import cn.xysfxy.POJO.User;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
+
+import java.util.List;
 
 @Mapper
 public interface FriendMapper extends BaseMapper<Friend> {
+    @Select("""
+        SELECT
+            u.id AS friendId,
+            u.username,
+            u.nickname,
+            u.user_pic AS userPic,
+            f.remark,
+            u.is_online AS isOnline
+        FROM friend f
+        JOIN users u ON f.friend_id = u.id
+        WHERE f.user_id = #{userId}
+          AND f.status = 1
+          AND f.is_delete = 0
+    """)
+    List<FriendListDTO> getFriendsListByUserId(Long userId);
+
+    // 查询当前用户收到的好友请求
+    @Select("""
+        SELECT
+            fr.id,
+            fr.sender_id AS senderId,
+            u.nickname AS senderName,
+            u.user_pic AS senderAvatar,
+            fr.message,
+            fr.status,
+            fr.create_time AS createTime
+        FROM friend_request fr
+        JOIN users u ON fr.sender_id = u.id
+        WHERE fr.receiver_id = #{id}
+        ORDER BY fr.create_time DESC
+    """)
+    List<FriendRequestListDTO> getReceivedRequests(Long id);
 }

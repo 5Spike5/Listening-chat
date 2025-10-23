@@ -76,6 +76,8 @@ public class UserController {
             String token = JWT.create()
                     .withClaim("id",user.getId())
                     .withClaim("username",user.getUsername())
+                    .withClaim("nickname",user.getNickname())
+                    .withClaim("userPic",user.getUserPic())
                     .withExpiresAt(expireAt)
                     .sign(Algorithm.HMAC256("Spike"));
 

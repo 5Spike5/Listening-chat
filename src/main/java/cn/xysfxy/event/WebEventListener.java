@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @EnableWebSocketMessageBroker
 public class WebEventListener {
     private final SimpMessageSendingOperations messagingTemplate;
-    private final Map<Long,String> onlineUsers = new ConcurrentHashMap<>();//存储 UserId -> SessionId
+    private static final Map<Long,String> onlineUsers = new ConcurrentHashMap<>();//存储 UserId -> SessionId
 
     @Autowired
     public WebEventListener(SimpMessageSendingOperations messagingTemplate) {
@@ -91,7 +91,7 @@ public class WebEventListener {
         }
     }
 
-    public boolean isUserOnline(Long userId){
+    public static boolean isUserOnline(Long userId){
         return onlineUsers.containsKey(userId);
     }
 }

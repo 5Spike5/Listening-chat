@@ -3,6 +3,7 @@ package cn.xysfxy.interceptor;
 import cn.xysfxy.services.UserService;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import jakarta.servlet.http.Cookie;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -11,10 +12,14 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
+import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
 import java.util.Map;
 
 
@@ -55,8 +60,30 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
         // 例如：new SockJS('/ws-im', null, {headers: {'Authorization': 'Bearer ' + jwtToken}});
         HttpHeaders headers = request.getHeaders();
         String authorizationHeader = headers.getFirst(HttpHeaders.AUTHORIZATION);
+        System.out.println("WebSocket Handshake Authorization Header: " + authorizationHeader);
         if (StringUtils.isNotBlank(authorizationHeader) && authorizationHeader.startsWith("Bearer ")){
             token = authorizationHeader.substring(7);// "Bearer ".length()
+        }
+        //2.尝试从cookie获取token
+        if (request instanceof ServletServerHttpRequest servletRequest){
+            Cookie[] cookies = servletRequest.getServletRequest().getCookies();
+            if (cookies != null){
+                for (Cookie cookie : cookies){
+                    if ("AUTH_TOKEN".equals(cookie.getName())){
+                        token=cookie.getValue();
+                        System.out.println("WebSocket Handshake Token from Cookie: " + token);
+                        break;
+                    }
+                }
+            }
+        }
+
+        //3. 如果头部没有找到，尝试从查询参数获取 (用于SockJS回退)
+        if (token == null) {
+            URI uri = request.getURI();
+            MultiValueMap<String, String> queryParams = UriComponentsBuilder.fromUri(uri).build().getQueryParams();
+            token = queryParams.getFirst("token");
+            System.out.println("WebSocket Handshake Token from Query Param: " + token);
         }
 
         if (StringUtils.isBlank(token)){

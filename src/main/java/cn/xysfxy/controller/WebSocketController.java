@@ -1,12 +1,102 @@
 package cn.xysfxy.controller;
 
+import cn.xysfxy.POJO.GroupMessage;
+import cn.xysfxy.POJO.PrivateMessage;
+import cn.xysfxy.event.WebEventListener;
+import cn.xysfxy.services.GroupMessageService;
+import cn.xysfxy.services.OfflineMessageService;
+import cn.xysfxy.services.PrivateMessageService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.handler.annotation.Header;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessageSendingOperations;
+import org.springframework.messaging.simp.annotation.SubscribeMapping;
 import org.springframework.stereotype.Controller;
 
+import java.time.LocalDateTime;
+import java.util.Map;
+
+/**
+ * 统一管理 WebSocket 消息收发
+ * 负责点对点消息、群聊消息、离线推送
+ */
+@Slf4j
 @Controller
 public class WebSocketController {
     @Autowired
     private SimpMessageSendingOperations messagingTemplate;
+    @Autowired
+    private PrivateMessageService privateMessageService;
+    @Autowired
+    private GroupMessageService groupMessageService;
+    @Autowired
+    private OfflineMessageService offlineMessageService;
+//    @Autowired
+//    private WebEventListener webEventListener;
+
+    /**
+     * 私聊消息处理
+     * 前端发送到 /app/chat.private
+     */
+    @MessageMapping("/chat.private")
+    public void sendPrivateMessage(@Payload PrivateMessage message,
+                                   @Header("simpSessionAttributes") Map<String,Object> sessionAttrs){
+        Long senderId = (Long) sessionAttrs.get("userId");
+        message.setSenderId(senderId);
+        message.setSendTime(LocalDateTime.now());
+
+        Long receiverId = message.getReceiverId();
+
+        log.info("收到私聊消息 from={} to={} content={}", senderId, receiverId, message.getContent());
+
+        //1.保存消息到数据库
+        privateMessageService.save(message);
+
+        //2.判断对方是否在线
+        boolean isOnline = WebEventListener.isUserOnline(receiverId);
+        if (isOnline){
+            //在线实时推送
+            messagingTemplate.convertAndSendToUser(receiverId.toString(),"/queue/private",message);
+        }else {
+            //不在线则存入离线消息表
+            offlineMessageService.saveOfflineMessage(receiverId,"private",senderId,message.getContent());
+        }
+    }
+
+    /**
+     * 群聊消息处理
+     * 前端发送到 /app/chat.group
+     */
+    @MessageMapping("/chat.group")
+    public void sendGroupMessage(@Payload GroupMessage message,
+                                 @Header("simpSessionAttributes") Map<String,Object> sessionAttrs){
+        Long senderId = (Long) sessionAttrs.get("userId");
+        message.setSenderId(senderId);
+        message.setSendTime(LocalDateTime.now());
+
+        log.info("群聊消息 groupId={} sender={} content={}", message.getGroupId(), senderId, message.getContent());
+
+        //1.保存群聊消息
+        groupMessageService.save(message);
+
+        //2.推送到群组主题（topic）
+        messagingTemplate.convertAndSend("/topic/group."+message.getGroupId(),message);
+    }
+
+    /**
+     * 用户订阅自己的队列时触发，可用于发送历史或离线消息
+     */
+    @SubscribeMapping("/queue/private")
+    public void sendOfflineMessage(@Header("simpSessionAttributes") Map<String,Object> sessionAttrs){
+        Long userId = (Long) sessionAttrs.get("userId");
+        var offlineList = offlineMessageService.getOfflineMessage(userId);
+        offlineList.forEach(msg -> {
+            messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/private", msg);
+//            offlineMessageService.deleteById(msg.getId());
+            offlineMessageService.removeById(msg.getId());
+        });
+    }
 
 }

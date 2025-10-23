@@ -23,6 +23,7 @@ import java.time.LocalDateTime;
 public class User {
     @NotNull
     @TableId(type = IdType.ASSIGN_ID)
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long id;
 
     @TableField("username")
@@ -68,6 +69,6 @@ public class User {
     @URL
     private String userPic;
 
-    @TableField("is_deleted")
+    @TableField("is_delete")
     private boolean isDelete;
 }

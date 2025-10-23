@@ -22,7 +22,15 @@ public class LoginInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         //令牌验证
-        String token = request.getHeader("Authorization");
+        String authorizationHeader = request.getHeader("Authorization");
+
+        // ！！！重要修改：处理 Authorization 头可能为 null 的情况 ！！！
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            System.err.println("LoginInterceptor: Missing or invalid Authorization header.");
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // 401 Unauthorized
+            return false;
+        }
+        String token = authorizationHeader.substring(7);
         try {
             //从redis获取token和此刻获取的token比对，如果相同则放行
             ValueOperations<String, String> operations = redisTemplate.opsForValue();
@@ -34,7 +42,7 @@ public class LoginInterceptor implements HandlerInterceptor {
             //token没有失效，redis中还有,解码token获取用户id和username
             DecodedJWT decode = JWT.decode(redisToken);
             Map<String,Object> data = new HashMap<>(Map.of(
-                    "id",decode.getClaim("id").asInt(),
+                    "id",decode.getClaim("id").asLong(),
                     "username", decode.getClaim("username").asString()));
             //把data业务存进ThreadLocal中
             ThreadLocalUtils.set(data);

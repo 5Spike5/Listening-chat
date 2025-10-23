@@ -4,7 +4,6 @@ import cn.xysfxy.interceptor.WebSocketAuthHandshakeInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
-import org.springframework.web.socket.config.annotation.EnableWebSocket;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
@@ -32,6 +31,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
      */
     @Override
     public void configureMessageBroker(MessageBrokerRegistry config) {
+//        config.setPathMatcher(new AntPathMatcher("."));
+
         // 1. 配置 Simple Broker，是Spring WebSocket提供的一个内存消息代理，简单高效。
         // 这些前缀的消息会直接发送到订阅的客户端 (STOMP 协议中的 PUBLISH/SUBSCRIBE 模式)。
         // "/topic": 通常用于广播消息，例如：群聊、系统通知。
@@ -72,8 +73,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         // 提高了兼容性，这对于老旧浏览器或网络环境不稳定的客户端非常有用。
         registry.addEndpoint("/ws-im")//这是客户端连接WebSocket的URL路径。例如，前端会连接 ws://localhost:8080/ws-im
                 .addInterceptors(handshakeInterceptor)//注入用户认证拦截器
-                .setAllowedOriginPatterns("*")//允许所有来源进行拦截，生产环境限制为特定域名,在生产环境中，这应该被限制为你的前端域名，以防止跨站
-                .withSockJS();
+                .setAllowedOriginPatterns("*");//允许所有来源进行拦截，生产环境限制为特定域名,在生产环境中，这应该被限制为你的前端域名，以防止跨站
+//                .withSockJS();
 
         // 也可以注册其他端点，例如，用于特定功能的WebSocket连接
         // registry.addEndpoint("/ws-admin").withSockJS();

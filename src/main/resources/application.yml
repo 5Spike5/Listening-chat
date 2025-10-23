@@ -10,10 +10,13 @@ spring:
     redis:
       host: localhost
       port: 6379
+#  jackson:
+#    generator:
+#      write-numbers-as-strings: true
 server:
   port: 8080
 #  servlet:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-#    context-path: /api
+#    context-path: /app
