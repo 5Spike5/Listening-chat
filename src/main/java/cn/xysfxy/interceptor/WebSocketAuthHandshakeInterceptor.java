@@ -1,5 +1,6 @@
 package cn.xysfxy.interceptor;
 
+import cn.xysfxy.principal.SimpleStompPrincipal;
 import cn.xysfxy.services.UserService;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.interfaces.DecodedJWT;
@@ -71,7 +72,7 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
                 for (Cookie cookie : cookies){
                     if ("AUTH_TOKEN".equals(cookie.getName())){
                         token=cookie.getValue();
-                        System.out.println("WebSocket Handshake Token from Cookie: " + token);
+//                        System.out.println("WebSocket Handshake Token from Cookie: " + token);
                         break;
                     }
                 }
@@ -135,6 +136,7 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
             //     return false;
             // }
             System.out.println("User " + username + " (ID: " + userId + ") successfully authenticated for WebSocket.");
+            System.out.println("Handshake Attributes before return: " + attributes);
             return true; // 认证成功，允许握手
         }catch (Exception e){
             System.err.println("Authentication failed: JWT Token processing error: " + e.getMessage());

@@ -56,6 +56,7 @@ public class WebSocketController {
 
         //2.判断对方是否在线
         boolean isOnline = WebEventListener.isUserOnline(receiverId);
+        System.out.println("用户："+receiverId+"在线状态："+isOnline);
         if (isOnline){
             //在线实时推送
             messagingTemplate.convertAndSendToUser(receiverId.toString(),"/queue/private",message);

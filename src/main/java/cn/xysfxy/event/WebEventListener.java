@@ -1,5 +1,6 @@
 package cn.xysfxy.event;
 
+import cn.xysfxy.principal.SimpleStompPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.messaging.simp.SimpMessageSendingOperations;
@@ -9,6 +10,7 @@ import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBr
 import org.springframework.web.socket.messaging.SessionConnectedEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
+import java.security.Principal;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -35,26 +37,20 @@ public class WebEventListener {
     @EventListener
     public void handleWebSocketConnectListener(SessionConnectedEvent event){
         StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-        Map<String,Object> sessionAttributes = headerAccessor.getSessionAttributes();
-        if (sessionAttributes != null) {
-            Long userId = (Long) sessionAttributes.get("userId");
-            String username = (String) sessionAttributes.get("username");
-            //String nickname = (String) sessionAttributes.get("nickname");
-
+        Principal principal = headerAccessor.getUser();
+        if (principal instanceof SimpleStompPrincipal stompPrincipal){
+            Long userId = stompPrincipal.getUserId();
+            String username = stompPrincipal.getName();
             if (userId != null){
-                System.out.println("User Connected: " + username + " (ID: " + userId + ") Session: " + headerAccessor.getSessionId());
+                System.out.println("User Connected: " + username + " (ID: " + userId + ") Session: " + headerAccessor.getSessionId() + " (from Principal)");
                 onlineUsers.put(userId,headerAccessor.getSessionId());//记录用户上线状态
-
-                // 广播用户上线消息 (可选)
-//                ChatMessage connectMessage = new ChatMessage();
-//                connectMessage.setType(ChatMessage.TYPE_CONNECT);
-//                connectMessage.setSenderId(userId);
-//                connectMessage.setSenderUsername(username);
-//                connectMessage.setSenderNickname(nickname);
-//                connectMessage.setContent((nickname != null ? nickname : username) + " 上线了！");
-//                connectMessage.setTimestamp(LocalDateTime.now());
-//                messagingTemplate.convertAndSend("/topic/public", connectMessage); // 广播给所有在线用户
+            } else {
+                System.err.println("User ID not found in Principal for connected user.");
             }
+        }else {
+            // 如果 Principal 为 null 或不是我们的类型，打印错误信息
+            System.err.println("Principal is null or not SimpleStompPrincipal in SessionConnectedEvent. Principal: " + principal);
+            System.err.println("Session attributes were also likely null, check WebSocketConfig's ChannelInterceptor.");
         }
     }
 
@@ -68,26 +64,21 @@ public class WebEventListener {
     @EventListener
     public void handleWebSocketDisconnectListener(SessionDisconnectEvent event){
         StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
-        Map<String,Object> sessionAttributes = headerAccessor.getSessionAttributes();
-        if (sessionAttributes != null){
-            Long userId = (Long) sessionAttributes.get("userId");
-            String username = (String) sessionAttributes.get("username");
-            //String nickname = (String) sessionAttributes.get("nickname");
+        // !!! 同样从 Principal 获取用户信息 !!!
+        Principal principal = headerAccessor.getUser();
+
+        if (principal instanceof SimpleStompPrincipal stompPrincipal) {
+            Long userId = stompPrincipal.getUserId();
+            String username = stompPrincipal.getName();
 
             if (userId != null) {
                 System.out.println("User Disconnected: " + username + " (ID: " + userId + ")");
                 onlineUsers.remove(userId); // 移除用户下线状态
-
-                // 广播用户下线消息 (可选)
-//                ChatMessage disconnectMessage = new ChatMessage();
-//                disconnectMessage.setType(ChatMessage.TYPE_LEAVE);
-//                disconnectMessage.setSenderId(userId);
-//                disconnectMessage.setSenderUsername(username);
-//                disconnectMessage.setSenderNickname(nickname);
-//                disconnectMessage.setContent((nickname != null ? nickname : username) + " 下线了。");
-//                disconnectMessage.setTimestamp(LocalDateTime.now());
-//                messagingTemplate.convertAndSend("/topic/public", disconnectMessage); // 广播给所有在线用户
+            } else {
+                System.err.println("User ID not found in Principal for disconnected user.");
             }
+        } else {
+            System.err.println("Principal is null or not SimpleStompPrincipal in SessionDisconnectEvent. Principal: " + principal);
         }
     }
 
