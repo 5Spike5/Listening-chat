@@ -39,11 +39,10 @@ public class WebEventListener {
         StompHeaderAccessor headerAccessor = StompHeaderAccessor.wrap(event.getMessage());
         Principal principal = headerAccessor.getUser();
         if (principal instanceof SimpleStompPrincipal stompPrincipal){
-            Long userId = stompPrincipal.getUserId();
-            String username = stompPrincipal.getName();
+            String userId = stompPrincipal.getName();
             if (userId != null){
-                System.out.println("User Connected: " + username + " (ID: " + userId + ") Session: " + headerAccessor.getSessionId() + " (from Principal)");
-                onlineUsers.put(userId,headerAccessor.getSessionId());//记录用户上线状态
+                System.out.println("User Connected: "  + " (ID: " + userId + ") Session: " + headerAccessor.getSessionId() + " (from Principal)");
+                onlineUsers.put(Long.valueOf(userId),headerAccessor.getSessionId());//记录用户上线状态
             } else {
                 System.err.println("User ID not found in Principal for connected user.");
             }
@@ -68,12 +67,11 @@ public class WebEventListener {
         Principal principal = headerAccessor.getUser();
 
         if (principal instanceof SimpleStompPrincipal stompPrincipal) {
-            Long userId = stompPrincipal.getUserId();
-            String username = stompPrincipal.getName();
+            String userId = stompPrincipal.getName();
 
             if (userId != null) {
-                System.out.println("User Disconnected: " + username + " (ID: " + userId + ")");
-                onlineUsers.remove(userId); // 移除用户下线状态
+                System.out.println("User Disconnected: " + " (ID: " + userId + ")");
+                onlineUsers.remove(Long.valueOf(userId)); // 移除用户下线状态
             } else {
                 System.err.println("User ID not found in Principal for disconnected user.");
             }

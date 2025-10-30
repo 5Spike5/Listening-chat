@@ -1,8 +1,7 @@
 package cn.xysfxy.controller;
 
-import cn.xysfxy.POJO.DTO.FriendListDTO;
-import cn.xysfxy.POJO.DTO.FriendRequestListDTO;
-import cn.xysfxy.POJO.Result;
+import cn.xysfxy.entity.DTO.FriendListDTO;
+import cn.xysfxy.entity.Result;
 import cn.xysfxy.services.FriendService;
 import cn.xysfxy.utils.MyUtils;
 import org.slf4j.Logger;

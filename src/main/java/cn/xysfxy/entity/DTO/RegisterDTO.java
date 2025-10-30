@@ -1,4 +1,4 @@
-package cn.xysfxy.POJO.DTO;
+package cn.xysfxy.entity.DTO;
 
 import lombok.Data;
 

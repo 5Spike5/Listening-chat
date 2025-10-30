@@ -1,4 +1,4 @@
-package cn.xysfxy.POJO;
+package cn.xysfxy.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -6,15 +6,17 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.time.LocalDateTime;
-
-@TableName("offline_message")
+@TableName("group_message")
 @Data
-public class OfflineMessage {
+public class GroupMessage {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
-    private Long receiverId;
-    private String messageType;
-    private Long relatedId;
+    private Long groupId;
+    private Long senderId;
+    private String msgType;
     private String content;
-    private LocalDateTime createTime;
+    private String fileUrl;
+    private String fileName;
+    private Long fileSize;
+    private LocalDateTime sendTime;
 }

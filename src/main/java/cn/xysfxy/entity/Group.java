@@ -1,4 +1,4 @@
-package cn.xysfxy.POJO;
+package cn.xysfxy.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -7,16 +7,16 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-@TableName("file_storage")
+@TableName("group")
 @Data
-public class FileStorage {
+public class Group {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
-    private String fileName;
-    private String fileUrl;
-    private String fileType;
-    private Long fileSize;
-    private Long uploaderId;
-    private LocalDateTime uploadTime;
+    private String groupName;
+    private Long creatorId;
+    private String notice;
+    private String avatarUrl;
+    private LocalDateTime createTime;
+    private LocalDateTime updateTime;
     private Boolean isDelete;
 }

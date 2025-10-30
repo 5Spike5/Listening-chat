@@ -1,4 +1,4 @@
-package cn.xysfxy.POJO;
+package cn.xysfxy.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -7,15 +7,14 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-@TableName("friend_request")
+@TableName("offline_message")
 @Data
-public class FriendRequest {
+public class OfflineMessage {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
-    private Long senderId;
     private Long receiverId;
-    private String message;
-    private Integer status;
+    private String messageType;
+    private Long relatedId;
+    private String content;
     private LocalDateTime createTime;
-    private LocalDateTime handleTime;
 }

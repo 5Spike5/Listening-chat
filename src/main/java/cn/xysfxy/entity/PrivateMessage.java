@@ -1,4 +1,4 @@
-package cn.xysfxy.POJO;
+package cn.xysfxy.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -14,7 +14,9 @@ public class PrivateMessage {
     @TableId(type = IdType.ASSIGN_ID)
     @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long id;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long senderId;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     private Long receiverId;
     private String content;
     private String msgType;

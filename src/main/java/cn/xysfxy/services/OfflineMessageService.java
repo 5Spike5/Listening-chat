@@ -1,7 +1,6 @@
 package cn.xysfxy.services;
 
-import cn.xysfxy.POJO.Friend;
-import cn.xysfxy.POJO.OfflineMessage;
+import cn.xysfxy.entity.OfflineMessage;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;

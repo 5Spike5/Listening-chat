@@ -42,7 +42,7 @@ public class LoginInterceptor implements HandlerInterceptor {
             //token没有失效，redis中还有,解码token获取用户id和username
             DecodedJWT decode = JWT.decode(redisToken);
             Map<String,Object> data = new HashMap<>(Map.of(
-                    "id",decode.getClaim("id").asLong(),
+                    "id",decode.getClaim("id").asString(),
                     "username", decode.getClaim("username").asString()));
             //把data业务存进ThreadLocal中
             ThreadLocalUtils.set(data);

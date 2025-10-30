@@ -1,8 +1,8 @@
 package cn.xysfxy.controller;
 
-import cn.xysfxy.POJO.DTO.RegisterDTO;
-import cn.xysfxy.POJO.Result;
-import cn.xysfxy.POJO.User;
+import cn.xysfxy.entity.DTO.RegisterDTO;
+import cn.xysfxy.entity.Result;
+import cn.xysfxy.entity.User;
 import cn.xysfxy.services.UserService;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
 
@@ -74,7 +73,7 @@ public class UserController {
             Date expireAt = Date.from(oneDayLater);
             //若登陆成功，将JWT令牌存储到redis里面
             String token = JWT.create()
-                    .withClaim("id",user.getId())
+                    .withClaim("id",user.getId().toString())
                     .withClaim("username",user.getUsername())
                     .withClaim("nickname",user.getNickname())
                     .withClaim("userPic",user.getUserPic())

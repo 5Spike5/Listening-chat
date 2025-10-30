@@ -1,10 +1,9 @@
 package cn.xysfxy.mapper;
 
-import cn.xysfxy.POJO.ChatGroup;
-import cn.xysfxy.POJO.User;
+import cn.xysfxy.entity.Group;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface ChatGroupMapper extends BaseMapper<ChatGroup> {
+public interface GroupMapper extends BaseMapper<Group> {
 }

@@ -1,9 +1,10 @@
-package cn.xysfxy.POJO;
+package cn.xysfxy.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+import org.springframework.cglib.core.Local;
 
 import java.time.LocalDateTime;
 @TableName("group_member")
@@ -17,4 +18,5 @@ public class GroupMember {
     private LocalDateTime joinTime;
     private Boolean isMute;
     private Boolean isDelete;
+    private LocalDateTime lastReadTime;
 }

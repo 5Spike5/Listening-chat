@@ -1,8 +1,7 @@
 package cn.xysfxy.controller;
 
-import cn.xysfxy.POJO.DTO.FriendRequestListDTO;
-import cn.xysfxy.POJO.FriendRequest;
-import cn.xysfxy.POJO.Result;
+import cn.xysfxy.entity.DTO.FriendRequestListDTO;
+import cn.xysfxy.entity.Result;
 import cn.xysfxy.services.FriendRequestService;
 import cn.xysfxy.utils.MyUtils;
 import org.apache.commons.lang3.StringUtils;

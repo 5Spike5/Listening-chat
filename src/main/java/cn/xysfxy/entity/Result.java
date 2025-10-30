@@ -1,4 +1,4 @@
-package cn.xysfxy.POJO;
+package cn.xysfxy.entity;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

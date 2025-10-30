@@ -9,8 +9,8 @@ public class MyUtils {
      */
     public static Long getAuthenticatedUserId(){
         Map<String, Object> userData = ThreadLocalUtils.get();
-        System.out.println(userData.get("username"));
-        return (Long) userData.get("id");
+        System.out.println(userData.get("id"));
+        return Long.parseLong(userData.get("id").toString());
     }
 
     public static String getAuthenticatedUsername(){

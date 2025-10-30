@@ -1,7 +1,6 @@
 package cn.xysfxy.mapper;
 
-import cn.xysfxy.POJO.FriendRequest;
-import cn.xysfxy.POJO.User;
+import cn.xysfxy.entity.FriendRequest;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 

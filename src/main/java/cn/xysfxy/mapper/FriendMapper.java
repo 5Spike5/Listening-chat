@@ -1,8 +1,8 @@
 package cn.xysfxy.mapper;
 
-import cn.xysfxy.POJO.DTO.FriendListDTO;
-import cn.xysfxy.POJO.DTO.FriendRequestListDTO;
-import cn.xysfxy.POJO.Friend;
+import cn.xysfxy.entity.DTO.FriendListDTO;
+import cn.xysfxy.entity.DTO.FriendRequestListDTO;
+import cn.xysfxy.entity.Friend;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;

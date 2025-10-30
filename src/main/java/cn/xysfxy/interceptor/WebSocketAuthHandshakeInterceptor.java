@@ -31,12 +31,12 @@ import java.util.Map;
 @Component
 public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
 
-    private final UserService userService;
+//    private final UserService userService;
     private final StringRedisTemplate redisTemplate;
 
     @Autowired
     public WebSocketAuthHandshakeInterceptor(UserService userService, StringRedisTemplate redisTemplate) {
-        this.userService = userService;
+//        this.userService = userService;
         this.redisTemplate = redisTemplate;
     }
 
@@ -57,8 +57,6 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
         String token = null;
 
         // 1. 尝试从 Authorization header 中获取 Token
-        // 推荐方式：客户端在建立SockJS连接时，通过SockJS的`headers`选项传递
-        // 例如：new SockJS('/ws-im', null, {headers: {'Authorization': 'Bearer ' + jwtToken}});
         HttpHeaders headers = request.getHeaders();
         String authorizationHeader = headers.getFirst(HttpHeaders.AUTHORIZATION);
         System.out.println("WebSocket Handshake Authorization Header: " + authorizationHeader);
@@ -109,7 +107,7 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
             // 但如果你的redisTemplate存储的是原始token，则直接使用JWT.decode(token)
             // 你的LoginInterceptor用的是JWT.decode(redisToken)，所以这里保持一致
             DecodedJWT decodedJWT = JWT.decode(redisToken);
-            Long userId = decodedJWT.getClaim("id").asLong();
+            String userId = decodedJWT.getClaim("id").asString();
             String username = decodedJWT.getClaim("username").asString();
 
             if (userId == null || StringUtils.isBlank(username)){
@@ -123,18 +121,6 @@ public class WebSocketAuthHandshakeInterceptor implements HandshakeInterceptor {
             attributes.put("userId",userId);
             attributes.put("username",username);
 
-            // TODO: 如果需要用户昵称和头像，可以在这里从数据库查询并放入attributes
-            // Optional<User> userOptional = userService.findById(userId);
-            // if (userOptional.isPresent()) {
-            //     User user = userOptional.get();
-            //     attributes.put("nickname", user.getNickname());
-            //     attributes.put("avatarUrl", user.getAvatarUrl());
-            // } else {
-            //     // 用户ID在JWT中有效但在数据库中不存在，可能数据不一致
-            //     System.err.println("Authentication failed: User ID " + userId + " from JWT not found in DB.");
-            //     response.setStatusCode(HttpStatus.UNAUTHORIZED);
-            //     return false;
-            // }
             System.out.println("User " + username + " (ID: " + userId + ") successfully authenticated for WebSocket.");
             System.out.println("Handshake Attributes before return: " + attributes);
             return true; // 认证成功，允许握手

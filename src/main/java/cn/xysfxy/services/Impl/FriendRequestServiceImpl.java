@@ -1,8 +1,8 @@
 package cn.xysfxy.services.Impl;
 
-import cn.xysfxy.POJO.DTO.FriendRequestListDTO;
-import cn.xysfxy.POJO.Friend;
-import cn.xysfxy.POJO.FriendRequest;
+import cn.xysfxy.entity.DTO.FriendRequestListDTO;
+import cn.xysfxy.entity.Friend;
+import cn.xysfxy.entity.FriendRequest;
 import cn.xysfxy.mapper.FriendMapper;
 import cn.xysfxy.mapper.FriendRequestMapper;
 import cn.xysfxy.services.FriendRequestService;

@@ -1,7 +1,7 @@
 package cn.xysfxy.controller;
 
-import cn.xysfxy.POJO.GroupMessage;
-import cn.xysfxy.POJO.PrivateMessage;
+import cn.xysfxy.entity.GroupMessage;
+import cn.xysfxy.entity.PrivateMessage;
 import cn.xysfxy.event.WebEventListener;
 import cn.xysfxy.services.GroupMessageService;
 import cn.xysfxy.services.OfflineMessageService;
@@ -15,6 +15,7 @@ import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.messaging.simp.annotation.SubscribeMapping;
 import org.springframework.stereotype.Controller;
 
+import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -38,16 +39,16 @@ public class WebSocketController {
 
     /**
      * 私聊消息处理
-     * 前端发送到 /app/chat.private
+     * 前端发送到 /app/chat/private
      */
-    @MessageMapping("/chat.private")
-    public void sendPrivateMessage(@Payload PrivateMessage message,
-                                   @Header("simpSessionAttributes") Map<String,Object> sessionAttrs){
-        Long senderId = (Long) sessionAttrs.get("userId");
+    @MessageMapping("/chat/private")
+    public void sendPrivateMessage(@Payload PrivateMessage message,Principal principal){
+        Long senderId = Long.parseLong(principal.getName());
         message.setSenderId(senderId);
         message.setSendTime(LocalDateTime.now());
 
         Long receiverId = message.getReceiverId();
+        System.out.println(receiverId);
 
         log.info("收到私聊消息 from={} to={} content={}", senderId, receiverId, message.getContent());
 
@@ -59,6 +60,7 @@ public class WebSocketController {
         System.out.println("用户："+receiverId+"在线状态："+isOnline);
         if (isOnline){
             //在线实时推送
+            System.out.println("进入实时推送函数===============");
             messagingTemplate.convertAndSendToUser(receiverId.toString(),"/queue/private",message);
         }else {
             //不在线则存入离线消息表
@@ -68,12 +70,12 @@ public class WebSocketController {
 
     /**
      * 群聊消息处理
-     * 前端发送到 /app/chat.group
+     * 前端发送到 /app/chat/group
      */
-    @MessageMapping("/chat.group")
+    @MessageMapping("/chat/group")
     public void sendGroupMessage(@Payload GroupMessage message,
                                  @Header("simpSessionAttributes") Map<String,Object> sessionAttrs){
-        Long senderId = (Long) sessionAttrs.get("userId");
+        Long senderId = Long.parseLong(sessionAttrs.get("userId").toString());
         message.setSenderId(senderId);
         message.setSendTime(LocalDateTime.now());
 
@@ -83,7 +85,7 @@ public class WebSocketController {
         groupMessageService.save(message);
 
         //2.推送到群组主题（topic）
-        messagingTemplate.convertAndSend("/topic/group."+message.getGroupId(),message);
+        messagingTemplate.convertAndSend("/topic/group/"+message.getGroupId(),message);
     }
 
     /**
@@ -91,7 +93,8 @@ public class WebSocketController {
      */
     @SubscribeMapping("/queue/private")
     public void sendOfflineMessage(@Header("simpSessionAttributes") Map<String,Object> sessionAttrs){
-        Long userId = (Long) sessionAttrs.get("userId");
+        System.out.println("进入sendOfflineMessage函数，触发私人离线消息订阅");
+        Long userId = Long.parseLong(sessionAttrs.get("userId").toString());
         var offlineList = offlineMessageService.getOfflineMessage(userId);
         offlineList.forEach(msg -> {
             messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/private", msg);

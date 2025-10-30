@@ -1,7 +1,7 @@
 package cn.xysfxy.services;
 
-import cn.xysfxy.POJO.DTO.FriendRequestListDTO;
-import cn.xysfxy.POJO.FriendRequest;
+import cn.xysfxy.entity.DTO.FriendRequestListDTO;
+import cn.xysfxy.entity.FriendRequest;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 import java.util.List;

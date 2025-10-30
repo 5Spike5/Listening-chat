@@ -1,16 +1,13 @@
 package cn.xysfxy.services.Impl;
 
-import cn.xysfxy.POJO.DTO.RegisterDTO;
-import cn.xysfxy.POJO.User;
+import cn.xysfxy.entity.DTO.RegisterDTO;
+import cn.xysfxy.entity.User;
 import cn.xysfxy.mapper.UserMapper;
 import cn.xysfxy.services.UserService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
-
-import java.time.LocalDateTime;
-import java.util.Arrays;
 
 @Service
 public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements UserService {

@@ -1,4 +1,4 @@
-package cn.xysfxy.POJO.DTO;
+package cn.xysfxy.entity.DTO;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;

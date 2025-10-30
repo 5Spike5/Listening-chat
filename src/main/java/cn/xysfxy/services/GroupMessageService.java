@@ -1,8 +1,12 @@
 package cn.xysfxy.services;
 
-import cn.xysfxy.POJO.Friend;
-import cn.xysfxy.POJO.GroupMessage;
+import cn.xysfxy.entity.GroupMessage;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.Map;
+
 public interface GroupMessageService extends IService<GroupMessage> {
+    IPage<GroupMessage> getHistoryMessages(Long groupId, Long currentUserId,int page,int pageSize);
+
 }

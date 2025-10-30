@@ -1,4 +1,4 @@
-package cn.xysfxy.POJO;
+package cn.xysfxy.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -7,16 +7,15 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-@TableName("chat_group")
+@TableName("friend_request")
 @Data
-public class ChatGroup {
+public class FriendRequest {
     @TableId(type = IdType.ASSIGN_ID)
     private Long id;
-    private String groupName;
-    private Long creatorId;
-    private String notice;
-    private String avatarUrl;
+    private Long senderId;
+    private Long receiverId;
+    private String message;
+    private Integer status;
     private LocalDateTime createTime;
-    private LocalDateTime updateTime;
-    private Boolean isDelete;
+    private LocalDateTime handleTime;
 }

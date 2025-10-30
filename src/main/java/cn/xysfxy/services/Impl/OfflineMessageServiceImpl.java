@@ -1,10 +1,7 @@
 package cn.xysfxy.services.Impl;
 
-import cn.xysfxy.POJO.GroupMessage;
-import cn.xysfxy.POJO.OfflineMessage;
-import cn.xysfxy.mapper.GroupMessageMapper;
+import cn.xysfxy.entity.OfflineMessage;
 import cn.xysfxy.mapper.OfflineMessageMapper;
-import cn.xysfxy.services.GroupMessageService;
 import cn.xysfxy.services.OfflineMessageService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;

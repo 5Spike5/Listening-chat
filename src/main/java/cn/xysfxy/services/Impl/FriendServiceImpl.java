@@ -1,8 +1,7 @@
 package cn.xysfxy.services.Impl;
 
-import cn.xysfxy.POJO.DTO.FriendListDTO;
-import cn.xysfxy.POJO.DTO.FriendRequestListDTO;
-import cn.xysfxy.POJO.Friend;
+import cn.xysfxy.entity.DTO.FriendListDTO;
+import cn.xysfxy.entity.Friend;
 import cn.xysfxy.mapper.FriendMapper;
 import cn.xysfxy.services.FriendService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
