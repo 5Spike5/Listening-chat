@@ -41,7 +41,7 @@ public class GroupMessagesController {
 
 
     /**
-     * 群聊未读消息统计 API
+     * 群聊未读消息数量统计 API
      */
     @GetMapping("/unread-count")
     public Result<Map<String,Long>> getUnreadMessagesCountByGroup() {

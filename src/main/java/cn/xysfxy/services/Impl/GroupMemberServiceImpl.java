@@ -44,8 +44,8 @@ public class GroupMemberServiceImpl extends ServiceImpl<GroupMemberMapper, Group
     @Override
     public void addMembersToGroup(AddGroupMembersRequestDTO requestDTO, Long currentUserId) {
         Long groupId = Long.valueOf(requestDTO.getGroupId());
-        //1.将前端传的 List<String> 转成 List<Long>
-        List<Long> userIds = requestDTO.getUserIds().stream().map(Long::valueOf).toList();
+        //1.将前端传的 List<String> 转成 List<Long>// distinct去重
+        List<Long> userIds = requestDTO.getUserIds().stream().map(Long::valueOf).distinct().toList();
         // 2. 使用 UserMapper 直接查询数据库
         List<User> users = userMapper.selectByIds(userIds);
         // 3. 校验所有用户是否存在
