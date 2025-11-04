@@ -5,6 +5,7 @@ import cn.xysfxy.entity.GroupMember;
 import cn.xysfxy.entity.VO.GroupMemberVO;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -16,4 +17,6 @@ public interface GroupMemberService extends IService<GroupMember> {
     void addMembersToGroup(AddGroupMembersRequestDTO requestDTO, Long currentUserId);
 
     List<GroupMemberVO> getGroupMembers(String groupId);
+
+    void updateLastReadTime(Long currentUserId, Long aLong, LocalDateTime now);
 }

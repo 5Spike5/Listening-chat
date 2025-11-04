@@ -1,25 +1,29 @@
 package cn.xysfxy.controller;
 
 import cn.xysfxy.entity.DTO.RegisterDTO;
+import cn.xysfxy.entity.DTO.UpdateUserInfoRequestDTO;
 import cn.xysfxy.entity.Result;
 import cn.xysfxy.entity.User;
+import cn.xysfxy.event.WebEventListener;
 import cn.xysfxy.services.UserService;
+import cn.xysfxy.utils.MyUtils;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @RestController
@@ -88,4 +92,46 @@ public class UserController {
         return Result.error("密码错误");
     }
 
+    @RequestMapping("/info")
+    public Result<User> getUserInfo(){
+        Long currentUserId = MyUtils.getAuthenticatedUserId();
+        User currentUserInfo = userService.getById(currentUserId);
+        return Result.success(currentUserInfo);
+    }
+
+    /**
+     * 用户修改信息API
+     */
+    @RequestMapping("/update")
+    public Result updateUserInfo(@RequestBody @Valid UpdateUserInfoRequestDTO requestDTO){
+        Long currentUserId = MyUtils.getAuthenticatedUserId();
+        UpdateWrapper<User> wrapper = new UpdateWrapper<>();
+        wrapper.eq("id",currentUserId);
+        //动态判断并设置要更新的字段
+        if (StringUtils.hasText(requestDTO.getNickname()))wrapper.set("nickname",requestDTO.getNickname());
+        if (StringUtils.hasText(requestDTO.getEmail()))wrapper.set("email",requestDTO.getEmail());
+        if (StringUtils.hasText(requestDTO.getGender()))wrapper.set("gender",requestDTO.getGender());
+        if (StringUtils.hasText(requestDTO.getSignature()))wrapper.set("signature",requestDTO.getSignature());
+        //执行更新
+        boolean isUpdated = userService.update(wrapper);
+        return isUpdated?Result.success("用户更新成功"):Result.error("用户信息更新失败");
+    }
+
+
+    /**
+     * 检查用户是否在线
+     */
+    @GetMapping("/{userId}/online")
+    public Result<Boolean> checkOnline(@PathVariable Long userId) {
+        boolean isOnline = WebEventListener.isUserOnline(userId);
+        return Result.success(isOnline);
+    }
+
+    /**
+     * 获取所有在线用户ID
+     */
+    @GetMapping("/onlineUsers")
+    public Result<Set<Long>> getOnlineUsers() {
+        return Result.success(WebEventListener.getOnlineUserIds());
+    }
 }

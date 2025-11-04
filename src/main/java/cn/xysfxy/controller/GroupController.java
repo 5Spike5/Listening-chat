@@ -10,9 +10,11 @@ import cn.xysfxy.enums.GroupMemberRoleEnum;
 import cn.xysfxy.services.GroupMemberService;
 import cn.xysfxy.services.GroupService;
 import cn.xysfxy.utils.MyUtils;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cglib.core.Local;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -26,11 +28,14 @@ public class GroupController {
 
     @Autowired
     private GroupMemberService groupMemberService;
+
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
     /**
      * 创建群聊
      */
     @PostMapping("/create")
-    public Result<String> createGroup(@RequestBody @Valid CreateGroupRequestDTO requestDTO){
+    public Result<GroupVO> createGroup(@RequestBody @Valid CreateGroupRequestDTO requestDTO){
         Long currentUserId = MyUtils.getAuthenticatedUserId();
         //1.创建实体对象
         Group group = new Group();
@@ -56,7 +61,12 @@ public class GroupController {
         addGroupMembersRequestDTO.setGroupId(String.valueOf(group.getId()));
         addGroupMembersRequestDTO.setUserIds(requestDTO.getMemberIds());
         groupMemberService.addMembersToGroup(addGroupMembersRequestDTO,currentUserId);
-        return Result.success("创建成功");
+        System.out.println("创建群聊函数");
+        //5.设置返回新群的前端VO信息
+        GroupVO groupVO = buildGroupVO(group);
+        //6.通知所有成员（包括群主）
+        notifyGroupMembers(groupVO,requestDTO.getMemberIds(),currentUserId);
+        return Result.success(groupVO);
     }
 
     /**
@@ -100,4 +110,33 @@ public class GroupController {
      * TODO 更新群头像
      */
 //    @PostMapping("/settings/avatar")
+
+    /**
+     * 构建GroupVO辅助方法
+     */
+    private GroupVO buildGroupVO(Group group){
+        GroupVO groupVO =new GroupVO();
+        groupVO.setId(String.valueOf(group.getId()));
+        groupVO.setGroupName(group.getGroupName());
+        groupVO.setCreatorId(String.valueOf(group.getCreatorId()));
+        groupVO.setNotice(group.getNotice());
+        groupVO.setAvatarUrl(group.getAvatarUrl());
+        groupVO.setCreateTime(group.getCreateTime());
+        groupVO.setMemberCount((int) groupMemberService.count(new QueryWrapper<GroupMember>().eq("group_id",group.getId()).eq("is_delete",false)));
+
+        return groupVO;
+    }
+    /**
+     * 通知群成员有新群创建
+     */
+    private void notifyGroupMembers(GroupVO groupVO,List<String> memberIds,Long creatorId){
+        //把群主也加入通知列表
+        List<String> allUserIds = memberIds.stream()
+                .filter(id -> !id.equals(String.valueOf(creatorId)))
+                .toList();
+        for (String userId : allUserIds){
+            messagingTemplate.convertAndSendToUser(userId,"/queue/new-group",groupVO);
+        }
+        System.out.println("✅ 已通知 " + allUserIds.size() + " 个成员有新群创建: " + groupVO.getGroupName());
+    }
 }

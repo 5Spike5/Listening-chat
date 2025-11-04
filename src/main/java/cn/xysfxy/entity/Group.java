@@ -7,7 +7,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-@TableName("group")
+@TableName("[group]")
 @Data
 public class Group {
     @TableId(type = IdType.ASSIGN_ID)

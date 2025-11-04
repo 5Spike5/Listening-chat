@@ -5,7 +5,9 @@ import cn.xysfxy.entity.VO.GroupMemberVO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -56,4 +58,10 @@ public interface GroupMemberMapper extends BaseMapper<GroupMember> {
         """)
     List<GroupMemberVO> selectMembersWithUserInfo(Long groupId);
 
+    @Update("""
+    UPDATE group_member
+    SET last_read_time = #{time}
+    WHERE user_id = #{userId} AND group_id = #{groupId}
+""")
+    void updateLastReadTime(Long userId, Long groupId, LocalDateTime time);
 }

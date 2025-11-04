@@ -76,7 +76,7 @@ public class WebSocketController {
     public void sendGroupMessage(@Payload GroupMessage message,
                                  @Header("simpSessionAttributes") Map<String,Object> sessionAttrs){
         Long senderId = Long.parseLong(sessionAttrs.get("userId").toString());
-        message.setSenderId(senderId);
+        message.setSenderId(String.valueOf(senderId));
         message.setSendTime(LocalDateTime.now());
 
         log.info("群聊消息 groupId={} sender={} content={}", message.getGroupId(), senderId, message.getContent());

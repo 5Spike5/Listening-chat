@@ -13,7 +13,7 @@ public class CreateGroupRequestDTO {
     private String groupName;
 
     @NotEmpty(message = "群成员不能为空")
-    @Size(min = 2,message = "群聊至少需要2个成员")
+    @Size(min = 1,message = "群聊至少需要2个成员")
     private List<String> memberIds;
 
     /**

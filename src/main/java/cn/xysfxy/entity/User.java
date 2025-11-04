@@ -56,6 +56,7 @@ public class User {
     private boolean isOnline;
 
     @TableField("last_login_time")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
     private LocalDateTime lastLoginTime;
 
     @TableField("create_time")
@@ -63,6 +64,7 @@ public class User {
     private LocalDateTime createTime;
 
     @TableField("update_time")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
     private LocalDateTime updateTime;
 
     @TableField("user_pic")
@@ -70,5 +72,6 @@ public class User {
     private String userPic;
 
     @TableField("is_delete")
+    @JsonIgnore
     private boolean isDelete;
 }

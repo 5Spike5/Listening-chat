@@ -96,6 +96,11 @@ public class GroupMemberServiceImpl extends ServiceImpl<GroupMemberMapper, Group
         return baseMapper.selectMembersWithUserInfo(Long.valueOf(groupId));
     }
 
+    @Override
+    public void updateLastReadTime(Long currentUserId, Long groupId, LocalDateTime time) {
+        groupMemberMapper.updateLastReadTime(currentUserId,groupId,time);
+    }
+
     /**
      * 验证当前用户是否在群组中
      */

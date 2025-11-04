@@ -49,4 +49,14 @@ public class GroupMessagesController {
         Map<String, Long> result = groupMemberService.getUnreadCountsByUserId(currentUserId);
         return Result.success(result);
     }
+
+    /**
+     * 将群消息标记为已读
+     */
+    @PostMapping("/mark-read/{groupId}")
+    public Result markMessageAsRead(@PathVariable String groupId){
+        Long currentUserId = MyUtils.getAuthenticatedUserId();
+        groupMemberService.updateLastReadTime(currentUserId,Long.valueOf(groupId),LocalDateTime.now());
+        return Result.success();
+    }
 }

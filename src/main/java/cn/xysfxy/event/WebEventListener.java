@@ -11,7 +11,9 @@ import org.springframework.web.socket.messaging.SessionConnectedEvent;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
 import java.security.Principal;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -43,6 +45,12 @@ public class WebEventListener {
             if (userId != null){
                 System.out.println("User Connected: "  + " (ID: " + userId + ") Session: " + headerAccessor.getSessionId() + " (from Principal)");
                 onlineUsers.put(Long.valueOf(userId),headerAccessor.getSessionId());//记录用户上线状态
+                //广播某一用户上线消息
+                Map<String,Object> onlineMessage = new HashMap<>();
+                onlineMessage.put("userId",Long.valueOf(userId));
+                onlineMessage.put("isOnline",true);
+                onlineMessage.put("type","USER_ONLINE");
+                messagingTemplate.convertAndSend("/topic/userStatus",onlineMessage);
             } else {
                 System.err.println("User ID not found in Principal for connected user.");
             }
@@ -72,6 +80,12 @@ public class WebEventListener {
             if (userId != null) {
                 System.out.println("User Disconnected: " + " (ID: " + userId + ")");
                 onlineUsers.remove(Long.valueOf(userId)); // 移除用户下线状态
+                // 简单广播下线消息
+                Map<String, Object> message = new HashMap<>();
+                message.put("userId", Long.valueOf(userId));
+                message.put("isOnline", false);
+                message.put("type", "USER_OFFLINE");
+                messagingTemplate.convertAndSend("/topic/userStatus", message);
             } else {
                 System.err.println("User ID not found in Principal for disconnected user.");
             }
@@ -82,5 +96,9 @@ public class WebEventListener {
 
     public static boolean isUserOnline(Long userId){
         return onlineUsers.containsKey(userId);
+    }
+    // 获取在线用户列表（简单返回ID集合）
+    public static Set<Long> getOnlineUserIds(){
+        return onlineUsers.keySet();
     }
 }
