@@ -7,6 +7,7 @@ import cn.xysfxy.entity.User;
 import cn.xysfxy.event.WebEventListener;
 import cn.xysfxy.services.UserService;
 import cn.xysfxy.utils.MyUtils;
+import cn.xysfxy.utils.RedisCacheUtil;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -20,6 +21,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -32,13 +34,14 @@ import java.util.concurrent.TimeUnit;
 public class UserController {
     @Autowired
     private UserService userService;
-
+    @Autowired
+    private RedisCacheUtil cacheUtil;
 
     @Autowired
     private StringRedisTemplate redisTemplate;
 
 
-    @PostMapping("register")
+    @PostMapping("/register")
     public Result Register(RegisterDTO registerDTO){
         System.out.println(registerDTO.toString());
         // 1. 检查用户名是否已注册
@@ -92,11 +95,28 @@ public class UserController {
         return Result.error("密码错误");
     }
 
-    @RequestMapping("/info")
+    @GetMapping("/info")
     public Result<User> getUserInfo(){
         Long currentUserId = MyUtils.getAuthenticatedUserId();
-        User currentUserInfo = userService.getById(currentUserId);
+        String key = "user:info:" + currentUserId;
+                User currentUserInfo = cacheUtil.getOrSet(
+                key, User.class,()->userService.getById(currentUserId),Duration.ofMinutes(120));
         return Result.success(currentUserInfo);
+    }
+
+    @GetMapping("/info/{friendId}")
+    public Result getFriendInfo(@PathVariable String friendId){
+        String key = "friend:info:" + friendId;
+        User friendInfo = cacheUtil.getOrSet(
+                key,
+                User.class,
+                ()->userService.getById(Long.valueOf(friendId)),
+                Duration.ofMinutes(120)
+        );
+        if (friendInfo == null){
+            return Result.error("好友不存在");
+        }
+        return Result.success(friendInfo);
     }
 
     /**

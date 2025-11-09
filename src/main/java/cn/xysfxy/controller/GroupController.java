@@ -95,8 +95,6 @@ public class GroupController {
         return Result.success(groupVOList);
     }
 
-
-
 //    Settings=================================Settings
 
     /**
