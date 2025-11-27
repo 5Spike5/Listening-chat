@@ -1,16 +1,19 @@
 package cn.xysfxy.controller;
 
-import cn.xysfxy.entity.FileStorage;
-import cn.xysfxy.entity.Result;
-import cn.xysfxy.entity.User;
+import cn.xysfxy.entity.*;
 import cn.xysfxy.entity.VO.FileStorageVO;
+import cn.xysfxy.enums.GroupMemberRoleEnum;
 import cn.xysfxy.event.UserProfileChangeEvent;
 import cn.xysfxy.exception.BusinessException;
 import cn.xysfxy.services.FileStorageService;
+import cn.xysfxy.services.GroupMemberService;
+import cn.xysfxy.services.GroupService;
 import cn.xysfxy.services.UserService;
 import cn.xysfxy.utils.FileUploadUtil;
 import cn.xysfxy.utils.MyUtils;
 import cn.xysfxy.utils.RedisCacheUtil;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -23,12 +26,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.HashMap;
-import java.util.Map;
-
+@Slf4j
 @RestController
 @RequestMapping("/file")
 public class FileUploadController {
+    @Autowired
+    private GroupService groupService;
+    @Autowired
+    private GroupMemberService groupMemberService;
     @Autowired
     private UserService userService;
     @Autowired
@@ -57,38 +62,19 @@ public class FileUploadController {
             //检查文件
             if (file.isEmpty())return Result.error("文件不能为空");
             if (!fileUploadUtil.isFileSupported(file,new String[]{".jpg",".jpeg",".png"}))return Result.error("仅支持 JPG, JPEG, PNG 格式的图片");
-            //1.先找到之前的文件
-            User user = userService.getById(currentUserId);
-            if (user == null) {
-                throw new BusinessException("用户不存在");
+
+            String avatarPath;
+            String avatarUrl;
+
+            if (groupId != null && !groupId.trim().isEmpty()){
+                //群聊头像更新
+                avatarPath = updateGroupAvatar(file,groupId,currentUserId);
+            }else {
+                //用户头像更新
+                avatarPath = updateUserAvatar(file,currentUserId);
             }
-            if (user.getUserPic() != null){
-                //删除当前头像文件
-                boolean deleted = fileUploadUtil.deleteFile(user.getUserPic());
-                if (!deleted)System.out.println("旧头像删除失败（文件不存在或无法访问）");
-            }
-            //2.上传头像文件
-            String avatarPath = fileUploadUtil.uploadFile(file, FileUploadUtil.FileType.AVATAR);
-            //3.更新用户头像路径
-            user.setUserPic(avatarPath);
-            //4.清理缓存（重要！）
-            // 清理所有相关的缓存
-            String[] cacheKeys = {
-                    "user:info:" + currentUserId,
-                    "friend:info:" + currentUserId,  // 清理自己作为好友的缓存
-                    // 如果有其他缓存键也一并清理
-            };
-            for (String key : cacheKeys) {
-                cacheUtil.delete(key);
-                System.out.println("清理缓存: " + key);
-            }
-            boolean updated = userService.updateById(user);
-            if (!updated)throw new BusinessException("头像更新失败");
-            //4.拼接URL给前端直接使用
-            String avatarUrl = serverDomin + "/file/access/" + avatarPath;
-            //推送用户资料变更事件
-            UserProfileChangeEvent event = new UserProfileChangeEvent(String.valueOf(currentUserId)).addChange("userPic",avatarUrl);
-            messagingTemplate.convertAndSend("/topic/user-profile",event);
+            //拼接URL给前端直接使用
+            avatarUrl = serverDomin + "/file/access/" + avatarPath;
             return Result.success(avatarUrl);
 
         }catch (Exception e){
@@ -203,4 +189,74 @@ public class FileUploadController {
             return ResponseEntity.notFound().build();
         }
     }
+
+    private String updateUserAvatar(MultipartFile file,Long currentUserId) throws Exception{
+        //1.先找到之前的文件
+        User user = userService.getById(currentUserId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+        if (user.getUserPic() != null){
+            //删除当前头像文件
+            boolean deleted = fileUploadUtil.deleteFile(user.getUserPic());
+            if (!deleted)System.out.println("旧头像删除失败（文件不存在或无法访问）");
+        }
+        //2.上传头像文件
+        String avatarPath = fileUploadUtil.uploadFile(file, FileUploadUtil.FileType.AVATAR);
+        //3.更新用户头像路径
+        user.setUserPic(avatarPath);
+        //4.清理缓存（重要！）
+        // 清理所有相关的缓存
+        String[] cacheKeys = {
+                "user:info:" + currentUserId,
+                "friend:info:" + currentUserId,  // 清理自己作为好友的缓存
+                // 如果有其他缓存键也一并清理
+        };
+        for (String key : cacheKeys) {
+            cacheUtil.delete(key);
+            System.out.println("清理缓存: " + key);
+        }
+        boolean updated = userService.updateById(user);
+        if (!updated)throw new BusinessException("头像更新失败");
+        //推送用户资料变更事件
+        UserProfileChangeEvent event = new UserProfileChangeEvent(String.valueOf(currentUserId)).addChange("userPic",serverDomin+"/file/access/"+avatarPath);
+        messagingTemplate.convertAndSend("/topic/user-profile",event);
+        return avatarPath;
+    }
+
+    //群聊头像更新逻辑
+    private String updateGroupAvatar(MultipartFile file,String groupId,Long currentUserId)throws Exception{
+        //验证用户是否有权限
+        GroupMember member = groupMemberService.getOne(new QueryWrapper<GroupMember>()
+                .eq("group_id",groupId)
+                .eq("user_id",currentUserId)
+                .eq("is_delete",false)
+        );
+        if (member == null){
+            throw new BusinessException("您不在该群聊中");
+        }
+        if (!member.getRole().equals(GroupMemberRoleEnum.owner.getRole()) && !member.getRole().equals(GroupMemberRoleEnum.admin.getRole())){
+            throw new BusinessException("只有群主和管理员可以修改群头像");
+        }
+        //获取群信息
+        Group group = groupService.getById(groupId);
+        if (group == null || group.getIsDelete()) {
+            throw new BusinessException("群聊不存在");
+        }
+        //删除旧头像
+        if (group.getAvatarUrl() != null){
+            boolean deleted = fileUploadUtil.deleteFile(group.getAvatarUrl());
+            if (!deleted) log.error("旧群头像删除失败");
+        }
+        //上传新头像
+        String avatarPath = fileUploadUtil.uploadFile(file, FileUploadUtil.FileType.AVATAR);
+
+        //更新群头像路径
+        group.setAvatarUrl(avatarPath);
+        boolean updated = groupService.updateById(group);
+        if (!updated) throw new BusinessException("群头像更新失败");
+
+        return avatarPath;
+    }
+
 }

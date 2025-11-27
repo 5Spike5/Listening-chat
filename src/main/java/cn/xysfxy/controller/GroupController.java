@@ -14,6 +14,7 @@ import cn.xysfxy.utils.MyUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,7 +26,8 @@ import java.util.List;
 public class GroupController {
     @Autowired
     private GroupService groupService;
-
+    @Value("${file.access.domin}")
+    private String serverDomin;
     @Autowired
     private GroupMemberService groupMemberService;
 
@@ -44,7 +46,7 @@ public class GroupController {
         group.setNotice(requestDTO.getNotice());
         group.setCreateTime(LocalDateTime.now());
         group.setUpdateTime(LocalDateTime.now());
-        group.setAvatarUrl("avatar/default-group.png");
+        group.setAvatarUrl(requestDTO.getAvatarUrl().trim().isEmpty()?"avatar/default-group.png":requestDTO.getAvatarUrl());
         group.setIsDelete(false);
         //2.保存群聊
         groupService.save(group);
@@ -93,11 +95,16 @@ public class GroupController {
     public Result<List<GroupVO>> getMygroups(){
         Long currentUserId = MyUtils.getAuthenticatedUserId();
         List<GroupVO> groupVOList = groupService.getMyGroups(currentUserId);
+        groupVOList.forEach(groupVO -> {
+            if (groupVO.getAvatarUrl() != null && !groupVO.getAvatarUrl().startsWith("http")) {
+                groupVO.setAvatarUrl(serverDomin + "/file/access/" + groupVO.getAvatarUrl());
+            }
+        });
         return Result.success(groupVOList);
     }
 
     /**
-     * TODO 获取群详细信息
+     *  获取群详细信息
      */
     @GetMapping("/{groupId}/detail")
     public Result getGroupDetail(@PathVariable String groupId) {
@@ -132,12 +139,6 @@ public class GroupController {
      */
 //    @PostMapping("/settings/notice")
 
-
-
-    /**
-     * TODO 更新群头像
-     */
-//    @PostMapping("/settings/avatar")
 
 
     private GroupDetailVO buildGroupDetailVO(Group group, GroupMember currentUserMember) {
