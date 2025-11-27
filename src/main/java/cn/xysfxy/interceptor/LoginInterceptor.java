@@ -21,6 +21,18 @@ public class LoginInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // 添加请求信息日志
+        System.out.println("=== LoginInterceptor Debug ===");
+        System.out.println("Request URL: " + request.getRequestURL());
+        System.out.println("Request URI: " + request.getRequestURI());
+        System.out.println("Method: " + request.getMethod());
+
+        // 打印所有请求头
+        java.util.Enumeration<String> headerNames = request.getHeaderNames();
+        while (headerNames.hasMoreElements()) {
+            String headerName = headerNames.nextElement();
+            System.out.println(headerName + ": " + request.getHeader(headerName));
+        }
         //令牌验证
         String authorizationHeader = request.getHeader("Authorization");
 

@@ -11,6 +11,7 @@ import cn.xysfxy.services.GroupMemberService;
 import cn.xysfxy.utils.MyUtils;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -46,7 +47,16 @@ public class GroupMemberController {
         boolean isInGroup = groupMemberService.isUserInGroup(currentUserId,Long.valueOf(groupId));
         if (!isInGroup)return Result.error("你不是该群成员，无权查看成员列表");
         List<GroupMemberVO> members = groupMemberService.getGroupMembers(groupId);
-        return Result.success(members);
+        List<GroupMemberVO> processedMembers = members.stream().map(member->{
+            GroupMemberVO newMember = new GroupMemberVO();
+            BeanUtils.copyProperties(member,newMember);
+            // 只处理userPic
+            if (newMember.getUserPic() != null && !newMember.getUserPic().startsWith("http")) {
+                newMember.setUserPic("http://localhost:8080/file/access/"+newMember.getUserPic());
+            }
+            return newMember;
+        }).toList();
+        return Result.success(processedMembers);
     }
 
     /**
@@ -68,8 +78,8 @@ public class GroupMemberController {
                 .map(GroupMember::getRole)// 取出 role
                 .orElse(null);// 如果不存在则返回 null
         if (role == null || role.isEmpty()) throw new BusinessException("用户不在该群中或角色信息不存在");
-        if (GroupMemberRoleEnum.MEMBER.getRole().equals(role)) throw new BusinessException("只有群主和管理员可以执行此操作");
-        else if (GroupMemberRoleEnum.OWNER.getRole().equals(role)) throw new BusinessException("不能移除群主");
+        if (GroupMemberRoleEnum.member.getRole().equals(role)) throw new BusinessException("只有群主和管理员可以执行此操作");
+        else if (GroupMemberRoleEnum.owner.getRole().equals(role)) throw new BusinessException("不能移除群主");
 
         //执行移除操作
         groupMemberService.update()

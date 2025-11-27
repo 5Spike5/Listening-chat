@@ -1,6 +1,7 @@
 package cn.xysfxy.utils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -28,16 +29,16 @@ public class RedisCacheUtil {
     /**
      * 从缓存中读取数据；如果不存在，则调用 fallback 获取并写入缓存。
      * @param key Redis 键
-     * @param clazz 返回类型
+     * @param typeReference 返回类型
      * @param fallback 当缓存未命中时执行的函数（如从数据库查）
      * @param ttl 过期时间
      * @return 缓存数据或 fallback 的结果
      */
-    public <T> T getOrSet(String key, Class<T> clazz, Supplier<T> fallback, Duration ttl){
+    public <T> T getOrSet(String key, TypeReference<T> typeReference, Supplier<T> fallback, Duration ttl){
         try {
             //1.尝试读取缓存
             String json = redisTemplate.opsForValue().get(key);
-            if (json != null) return objectMapper.readValue(json,clazz);// 缓存命中，直接返回
+            if (json != null) return objectMapper.readValue(json,typeReference);// 缓存命中，直接返回
 
             //2.缓存未命中 -> 调用fallback（如查数据库）
             T result = fallback.get();// 这里实际调用的是 userService.findById(1)等函数

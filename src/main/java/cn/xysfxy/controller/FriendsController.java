@@ -4,6 +4,8 @@ import cn.xysfxy.entity.DTO.FriendListDTO;
 import cn.xysfxy.entity.Result;
 import cn.xysfxy.services.FriendService;
 import cn.xysfxy.utils.MyUtils;
+import cn.xysfxy.utils.RedisCacheUtil;
+import com.fasterxml.jackson.core.type.TypeReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +13,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +26,8 @@ public class FriendsController {
     private FriendService friendService;
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
+    @Autowired
+    private RedisCacheUtil cacheUtil;
 
 
     /**
@@ -32,12 +37,8 @@ public class FriendsController {
      */
     @GetMapping
     public Result<List<FriendListDTO>> getFriends(){
-        System.out.println("进入getFriends函数");
         Long userId = MyUtils.getAuthenticatedUserId();
-        log.info("获取用户好友列表，UserId: {}", userId);
-        List<FriendListDTO> friends = friendService.getFriendsListByUserId(userId);
-        System.out.println(friends);
-        return Result.success(friends);
+        return Result.success(friendService.getFriendsListByUserId(userId));
     }
 
     @DeleteMapping("/remove/{friendId}")

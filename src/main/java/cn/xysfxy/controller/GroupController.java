@@ -5,6 +5,7 @@ import cn.xysfxy.entity.DTO.CreateGroupRequestDTO;
 import cn.xysfxy.entity.Group;
 import cn.xysfxy.entity.GroupMember;
 import cn.xysfxy.entity.Result;
+import cn.xysfxy.entity.VO.GroupDetailVO;
 import cn.xysfxy.entity.VO.GroupVO;
 import cn.xysfxy.enums.GroupMemberRoleEnum;
 import cn.xysfxy.services.GroupMemberService;
@@ -13,7 +14,6 @@ import cn.xysfxy.utils.MyUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cglib.core.Local;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -44,6 +44,7 @@ public class GroupController {
         group.setNotice(requestDTO.getNotice());
         group.setCreateTime(LocalDateTime.now());
         group.setUpdateTime(LocalDateTime.now());
+        group.setAvatarUrl("avatar/default-group.png");
         group.setIsDelete(false);
         //2.保存群聊
         groupService.save(group);
@@ -51,7 +52,7 @@ public class GroupController {
         GroupMember owner = new GroupMember();
         owner.setGroupId(group.getId());
         owner.setUserId(currentUserId);
-        owner.setRole(GroupMemberRoleEnum.OWNER.getRole());
+        owner.setRole(GroupMemberRoleEnum.owner.getRole());
         owner.setJoinTime(LocalDateTime.now());
         owner.setIsMute(false);
         owner.setIsDelete(false);
@@ -95,6 +96,35 @@ public class GroupController {
         return Result.success(groupVOList);
     }
 
+    /**
+     * TODO 获取群详细信息
+     */
+    @GetMapping("/{groupId}/detail")
+    public Result getGroupDetail(@PathVariable String groupId) {
+        Long currentUserId = MyUtils.getAuthenticatedUserId();
+
+        // 1. 获取群基本信息
+        Group group = groupService.getById(groupId);
+        if (group == null || group.getIsDelete()) {
+            return Result.error("群聊不存在");
+        }
+
+        // 2. 获取当前用户在群中的角色
+        GroupMember currentUserMember = groupMemberService.getOne(
+                new QueryWrapper<GroupMember>()
+                        .eq("group_id", groupId)
+                        .eq("user_id", currentUserId)
+                        .eq("is_delete", false)
+        );
+
+        if (currentUserMember == null) {
+            return Result.error("您不在该群聊中");
+        }
+
+        // 3. 构建返回对象
+        GroupDetailVO detailVO = buildGroupDetailVO(group, currentUserMember);
+        return Result.success(detailVO);
+    }
 //    Settings=================================Settings
 
     /**
@@ -109,6 +139,32 @@ public class GroupController {
      */
 //    @PostMapping("/settings/avatar")
 
+
+    private GroupDetailVO buildGroupDetailVO(Group group, GroupMember currentUserMember) {
+        GroupDetailVO vo = new GroupDetailVO();
+
+        // 基本群信息
+        vo.setId(String.valueOf(group.getId()));
+        vo.setGroupName(group.getGroupName());
+        vo.setCreatorId(String.valueOf(group.getCreatorId()));
+        vo.setNotice(group.getNotice());
+        vo.setAvatarUrl("http://localhost:8080/file/access/"+group.getAvatarUrl());
+        vo.setCreateTime(group.getCreateTime());
+        vo.setMemberCount((int) groupMemberService.count(
+                new QueryWrapper<GroupMember>()
+                        .eq("group_id", group.getId())
+                        .eq("is_delete", false)
+        ));
+
+        // 权限信息
+        vo.setCurrentUserRole(GroupMemberRoleEnum.valueOf(currentUserMember.getRole()));
+        vo.setCanEdit(currentUserMember.getRole().equals(GroupMemberRoleEnum.owner.getRole()) ||
+                currentUserMember.getRole().equals(GroupMemberRoleEnum.admin.getRole()));
+        vo.setCanManageMembers(vo.isCanManageMembers()); // 编辑和管理成员权限一致
+        vo.setCanDissolve(currentUserMember.getRole().equals(GroupMemberRoleEnum.owner.getRole()));
+
+        return vo;
+    }
     /**
      * 构建GroupVO辅助方法
      */
@@ -118,7 +174,7 @@ public class GroupController {
         groupVO.setGroupName(group.getGroupName());
         groupVO.setCreatorId(String.valueOf(group.getCreatorId()));
         groupVO.setNotice(group.getNotice());
-        groupVO.setAvatarUrl(group.getAvatarUrl());
+        groupVO.setAvatarUrl("http://localhost:8080/file/access/"+group.getAvatarUrl());
         groupVO.setCreateTime(group.getCreateTime());
         groupVO.setMemberCount((int) groupMemberService.count(new QueryWrapper<GroupMember>().eq("group_id",group.getId()).eq("is_delete",false)));
 

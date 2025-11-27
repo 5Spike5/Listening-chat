@@ -3,11 +3,13 @@ package cn.xysfxy.controller;
 import cn.xysfxy.entity.GroupMember;
 import cn.xysfxy.entity.GroupMessage;
 import cn.xysfxy.entity.Result;
+import cn.xysfxy.entity.VO.GroupMessageVO;
 import cn.xysfxy.services.GroupMemberService;
 import cn.xysfxy.services.GroupMessageService;
 import cn.xysfxy.utils.MyUtils;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cglib.core.Local;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/group/messages")
 public class GroupMessagesController {
@@ -29,13 +32,14 @@ public class GroupMessagesController {
      * 获取群聊历史消息 API
      */
     @RequestMapping("/history/{groupId}")
-    public Result<IPage<GroupMessage>> getHistoryGroupMessages(
+    public Result<IPage<GroupMessageVO>> getHistoryGroupMessages(
             @PathVariable String groupId,
             @RequestParam(defaultValue = "1") int page ,
             @RequestParam(defaultValue = "20") int pageSize
     ){
         Long currentUserId = MyUtils.getAuthenticatedUserId();
-        IPage<GroupMessage> messages = groupMessageService.getHistoryMessages(Long.valueOf(groupId),currentUserId,page,pageSize);
+        IPage<GroupMessageVO> messages = groupMessageService.getHistoryMessages(Long.valueOf(groupId),currentUserId,page,pageSize);
+
         return Result.success(messages);
     }
 

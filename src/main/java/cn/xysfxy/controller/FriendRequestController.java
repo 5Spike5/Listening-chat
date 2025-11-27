@@ -21,6 +21,7 @@ public class FriendRequestController {
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
+    private static final String FILE_BASE_URL = "http://localhost:8080/file/access/";
     /**
      * 发送好友申请
      * @param receiverId Long
@@ -83,6 +84,12 @@ public class FriendRequestController {
         System.out.println("keyword==="+keyword);
         Long currentUserId = MyUtils.getAuthenticatedUserId();
         IPage<SearchUserVO> results = friendRequestService.searchUsers(keyword,currentUserId,page,pageSize);
+        //返回前端之前拼接完整的头像url
+        if (results != null && results.getRecords() != null){
+            for (SearchUserVO user : results.getRecords()){
+                user.setAvatar(FILE_BASE_URL + user.getAvatar());
+            }
+        }
         return Result.success(results);
     }
 

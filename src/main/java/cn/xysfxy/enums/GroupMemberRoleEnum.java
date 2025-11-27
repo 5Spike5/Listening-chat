@@ -1,9 +1,9 @@
 package cn.xysfxy.enums;
 
 public enum GroupMemberRoleEnum {
-    OWNER("owner"),// 群主
-    ADMIN("admin"),// 管理员
-    MEMBER("member");// 普通成员
+    owner("owner"),// 群主
+    admin("admin"),// 管理员
+    member("member");// 普通成员
 
     private final String role;
 

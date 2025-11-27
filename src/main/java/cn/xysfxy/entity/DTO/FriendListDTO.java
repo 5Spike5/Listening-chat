@@ -2,6 +2,8 @@ package cn.xysfxy.entity.DTO;
 
 import cn.xysfxy.entity.User;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonGetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 
 @Data
@@ -23,5 +25,19 @@ public class FriendListDTO {
         userPic = receiver.getUserPic();
         remark = null;
         isOnline = receiver.isOnline();
+    }
+    /**
+     * 重写getUserPic方法，返回完整URL
+     */
+    public String getUserPic() {
+        if (userPic == null || userPic.trim().isEmpty()) {
+            return "http://localhost:8080/file/access/avatar/default-avatar.png";
+        }
+        // 如果已经是完整URL，直接返回
+        if (userPic.startsWith("http")) {
+            return userPic;
+        }
+        // 如果是相对路径，拼接完整URL
+        return "http://localhost:8080/file/access/" + userPic;
     }
 }

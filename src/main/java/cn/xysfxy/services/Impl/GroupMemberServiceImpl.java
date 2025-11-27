@@ -73,7 +73,7 @@ public class GroupMemberServiceImpl extends ServiceImpl<GroupMemberMapper, Group
             GroupMember member = new GroupMember();
             member.setGroupId(groupId);
             member.setUserId(userId);
-            member.setRole(GroupMemberRoleEnum.MEMBER.getRole());// 默认普通成员
+            member.setRole(GroupMemberRoleEnum.member.getRole());// 默认普通成员
             member.setJoinTime(LocalDateTime.now());
             member.setIsMute(false);
             member.setIsDelete(false);

@@ -4,27 +4,39 @@ import cn.xysfxy.entity.DTO.RegisterDTO;
 import cn.xysfxy.entity.DTO.UpdateUserInfoRequestDTO;
 import cn.xysfxy.entity.Result;
 import cn.xysfxy.entity.User;
+import cn.xysfxy.event.UserProfileChangeEvent;
 import cn.xysfxy.event.WebEventListener;
+import cn.xysfxy.exception.BusinessException;
 import cn.xysfxy.services.UserService;
+import cn.xysfxy.utils.FileUploadUtil;
 import cn.xysfxy.utils.MyUtils;
 import cn.xysfxy.utils.RedisCacheUtil;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.baomidou.mybatisplus.extension.conditions.update.UpdateChainWrapper;
+import com.fasterxml.jackson.core.type.TypeReference;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.lang.reflect.Type;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
@@ -36,10 +48,14 @@ public class UserController {
     private UserService userService;
     @Autowired
     private RedisCacheUtil cacheUtil;
-
+    @Value("${file.access.domin:http://localhost:8080}")
+    private String serverDomin;
     @Autowired
     private StringRedisTemplate redisTemplate;
-
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+    @Autowired
+    private FileUploadUtil fileUploadUtil;
 
     @PostMapping("/register")
     public Result Register(RegisterDTO registerDTO){
@@ -99,9 +115,39 @@ public class UserController {
     public Result<User> getUserInfo(){
         Long currentUserId = MyUtils.getAuthenticatedUserId();
         String key = "user:info:" + currentUserId;
-                User currentUserInfo = cacheUtil.getOrSet(
-                key, User.class,()->userService.getById(currentUserId),Duration.ofMinutes(120));
+        User currentUserInfo = cacheUtil.getOrSet(
+                key, new TypeReference<User>() {
+                    @Override
+                    public Type getType() {
+                        return super.getType();
+                    }
+                },
+                () -> userService.getById(currentUserId),
+                Duration.ofMinutes(120)
+        );
+        currentUserInfo.setUserPic("http://localhost:8080/file/access/"+currentUserInfo.getUserPic());
         return Result.success(currentUserInfo);
+    }
+
+    @GetMapping("/normal/info/{userId}")
+    public Result getNormalUserInfo(@PathVariable String userId){
+        String key = "normalUser:info:" + userId;
+        User userInfo = cacheUtil.getOrSet(
+                key,
+                new TypeReference<User>() {
+                    @Override
+                    public Type getType() {
+                        return super.getType();
+                    }
+                },
+                ()->userService.getById(Long.valueOf(userId)),
+                Duration.ofMinutes(120)
+        );
+        if (userInfo == null){
+            return Result.error("好友不存在");
+        }
+        userInfo.setUserPic("http://localhost:8080/file/access/"+userInfo.getUserPic());
+        return Result.success(userInfo);
     }
 
     @GetMapping("/info/{friendId}")
@@ -109,12 +155,21 @@ public class UserController {
         String key = "friend:info:" + friendId;
         User friendInfo = cacheUtil.getOrSet(
                 key,
-                User.class,
+                new TypeReference<User>() {
+                    @Override
+                    public Type getType() {
+                        return super.getType();
+                    }
+                },
                 ()->userService.getById(Long.valueOf(friendId)),
                 Duration.ofMinutes(120)
         );
         if (friendInfo == null){
             return Result.error("好友不存在");
+        }
+        // 在返回前处理头像URL
+        if (friendInfo.getUserPic() != null && !friendInfo.getUserPic().startsWith("http")) {
+            friendInfo.setUserPic("http://localhost:8080/file/access/" + friendInfo.getUserPic());
         }
         return Result.success(friendInfo);
     }
@@ -125,6 +180,7 @@ public class UserController {
     @RequestMapping("/update")
     public Result updateUserInfo(@RequestBody @Valid UpdateUserInfoRequestDTO requestDTO){
         Long currentUserId = MyUtils.getAuthenticatedUserId();
+        UserProfileChangeEvent event = new UserProfileChangeEvent(String.valueOf(currentUserId));
         UpdateWrapper<User> wrapper = new UpdateWrapper<>();
         wrapper.eq("id",currentUserId);
         //动态判断并设置要更新的字段
@@ -134,6 +190,19 @@ public class UserController {
         if (StringUtils.hasText(requestDTO.getSignature()))wrapper.set("signature",requestDTO.getSignature());
         //执行更新
         boolean isUpdated = userService.update(wrapper);
+        if(isUpdated){
+            //清理redis中旧的数据
+            String key = "user:info:" + currentUserId;
+            cacheUtil.delete(key);
+            // 只有真的有变更才发
+            if (!event.getChanges().isEmpty()) {
+                messagingTemplate.convertAndSend(
+                        "/topic/user-profile",
+                        event
+                );
+            }
+        }
+
         return isUpdated?Result.success("用户更新成功"):Result.error("用户信息更新失败");
     }
 
