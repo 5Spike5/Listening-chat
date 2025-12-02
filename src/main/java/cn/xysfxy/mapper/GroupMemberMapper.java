@@ -1,9 +1,11 @@
 package cn.xysfxy.mapper;
 
 import cn.xysfxy.entity.GroupMember;
+import cn.xysfxy.entity.VO.AvailableFriends;
 import cn.xysfxy.entity.VO.GroupMemberVO;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
@@ -64,4 +66,30 @@ public interface GroupMemberMapper extends BaseMapper<GroupMember> {
     WHERE user_id = #{userId} AND group_id = #{groupId}
 """)
     void updateLastReadTime(Long userId, Long groupId, LocalDateTime time);
+
+
+    @Select("""
+    SELECT DISTINCT
+        u.id,
+        u.username,
+        u.nickname,
+        u.user_pic AS avatar
+    FROM friend f
+    INNER JOIN users u ON u.id = CASE
+        WHEN f.user_id = #{currentUserId} THEN f.friend_id
+        WHEN f.friend_id = #{currentUserId} THEN f.user_id
+    END
+    WHERE (f.user_id = #{currentUserId} OR f.friend_id = #{currentUserId})
+      AND u.is_delete = 0
+      AND u.id != #{currentUserId}  -- 排除自己
+      AND u.id NOT IN (
+        SELECT gm.user_id 
+        FROM group_member gm 
+        WHERE gm.group_id = #{groupId} 
+          AND gm.is_delete = 0   -- 只排除真实在群的成员
+      )
+    ORDER BY u.nickname, u.username
+    """)
+    List<AvailableFriends> getAvailableFriends(@Param("currentUserId") Long currentUserId,
+                                               @Param("groupId") Long groupId);
 }

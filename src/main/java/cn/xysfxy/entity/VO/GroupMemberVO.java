@@ -18,4 +18,5 @@ public class GroupMemberVO {
     private LocalDateTime joinTime;
     private String nickname;
     private String userPic;
+    private String username;
 }

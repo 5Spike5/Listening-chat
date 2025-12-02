@@ -2,6 +2,8 @@ package cn.xysfxy.controller;
 
 import cn.xysfxy.entity.DTO.AddGroupMembersRequestDTO;
 import cn.xysfxy.entity.DTO.CreateGroupRequestDTO;
+import cn.xysfxy.entity.DTO.UpdateGroupNameRequestDTO;
+import cn.xysfxy.entity.DTO.UpdateNoticeRequestDTO;
 import cn.xysfxy.entity.Group;
 import cn.xysfxy.entity.GroupMember;
 import cn.xysfxy.entity.Result;
@@ -132,12 +134,79 @@ public class GroupController {
         GroupDetailVO detailVO = buildGroupDetailVO(group, currentUserMember);
         return Result.success(detailVO);
     }
-//    Settings=================================Settings
+
 
     /**
-     * TODO 更新群公告
+     * 更新群公告
      */
-//    @PostMapping("/settings/notice")
+    @PostMapping("/{groupId}/notice")
+    public Result updateGroupNotice(@PathVariable String groupId,@RequestBody UpdateNoticeRequestDTO requestDTO){
+        Long currentUserId = MyUtils.getAuthenticatedUserId();
+        // 验证权限（群主或管理员）
+        GroupMember member = groupMemberService.getOne(new QueryWrapper<GroupMember>()
+                .eq("group_id",groupId)
+                .eq("user_id",currentUserId)
+                .eq("is_delete",false)
+        );
+
+        if (member == null)return Result.error("您不在该群聊中");
+        if (!member.getRole().equals(GroupMemberRoleEnum.owner.getRole()) &&
+                !member.getRole().equals(GroupMemberRoleEnum.admin.getRole())) {
+            return Result.error("只有群主和管理员可以修改群公告");
+        }
+        Group group = groupService.getById(groupId);
+        if (group == null) {
+            return Result.error("群聊不存在");
+        }
+        group.setNotice(requestDTO.getNotice());
+        boolean updated = groupService.updateById(group);
+        if (updated) {
+            return Result.success("群公告更新成功");
+        } else {
+            return Result.error("群公告更新失败");
+        }
+    }
+    /**
+     * 更新群名称
+     */
+    @PostMapping("/{groupId}/name")
+    public Result updateGroupName(
+            @PathVariable String groupId,
+            @RequestBody UpdateGroupNameRequestDTO request) {
+
+        Long currentUserId = MyUtils.getAuthenticatedUserId();
+
+        // 验证权限（群主或管理员）
+        GroupMember member = groupMemberService.getOne(
+                new QueryWrapper<GroupMember>()
+                        .eq("group_id", groupId)
+                        .eq("user_id", currentUserId)
+                        .eq("is_delete", false)
+        );
+
+        if (member == null) {
+            return Result.error("您不在该群聊中");
+        }
+
+        if (!member.getRole().equals(GroupMemberRoleEnum.owner.getRole()) &&
+                !member.getRole().equals(GroupMemberRoleEnum.admin.getRole())) {
+            return Result.error("只有群主和管理员可以修改群名称");
+        }
+
+        Group group = groupService.getById(groupId);
+        if (group == null) {
+            return Result.error("群聊不存在");
+        }
+
+        group.setGroupName(request.getGroupName());
+        boolean updated = groupService.updateById(group);
+
+        if (updated) {
+            return Result.success("群名称更新成功");
+        } else {
+            return Result.error("群名称更新失败");
+        }
+    }
 
 
 

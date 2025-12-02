@@ -4,6 +4,7 @@ import cn.xysfxy.entity.DTO.AddGroupMembersRequestDTO;
 import cn.xysfxy.entity.DTO.RemoveGroupMemberRequestDTO;
 import cn.xysfxy.entity.GroupMember;
 import cn.xysfxy.entity.Result;
+import cn.xysfxy.entity.VO.AvailableFriends;
 import cn.xysfxy.entity.VO.GroupMemberVO;
 import cn.xysfxy.enums.GroupMemberRoleEnum;
 import cn.xysfxy.exception.BusinessException;
@@ -104,7 +105,15 @@ public class GroupMemberController {
                 .set(GroupMember::getIsDelete,true);
         return Result.success(groupMemberService.getGroupMembers(groupId));
     }
+
+    @GetMapping("/{groupId}/available-friends")
+    public Result <List<AvailableFriends>> getAvailableFriends(@PathVariable String groupId){
+        Long currentUserId = MyUtils.getAuthenticatedUserId();
+        List<AvailableFriends> availableFriends = groupMemberService.getAvailableFriends(currentUserId,Long.valueOf(groupId));
+        return Result.success(availableFriends);
+    }
+
     /* TODO  设置/取消管理员*/
 
-    /* TODO  禁言/解除禁言成员*/
+
 }

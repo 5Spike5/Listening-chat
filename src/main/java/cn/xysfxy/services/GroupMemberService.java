@@ -2,6 +2,7 @@ package cn.xysfxy.services;
 
 import cn.xysfxy.entity.DTO.AddGroupMembersRequestDTO;
 import cn.xysfxy.entity.GroupMember;
+import cn.xysfxy.entity.VO.AvailableFriends;
 import cn.xysfxy.entity.VO.GroupMemberVO;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -19,4 +20,6 @@ public interface GroupMemberService extends IService<GroupMember> {
     List<GroupMemberVO> getGroupMembers(String groupId);
 
     void updateLastReadTime(Long currentUserId, Long aLong, LocalDateTime now);
+
+    List<AvailableFriends> getAvailableFriends(Long currentUserId, Long aLong);
 }

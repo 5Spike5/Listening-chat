@@ -2,12 +2,16 @@ package cn.xysfxy.controller;
 
 import cn.xysfxy.entity.GroupMessage;
 import cn.xysfxy.entity.PrivateMessage;
+import cn.xysfxy.entity.User;
+import cn.xysfxy.entity.VO.GroupMessageVO;
 import cn.xysfxy.event.WebEventListener;
+import cn.xysfxy.mapper.UserMapper;
 import cn.xysfxy.services.GroupMessageService;
 import cn.xysfxy.services.OfflineMessageService;
 import cn.xysfxy.services.PrivateMessageService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -26,6 +30,8 @@ import java.util.Map;
 @Slf4j
 @Controller
 public class WebSocketController {
+    @Value("${file.access.domin:http://localhost:8080}")
+    private String serverDomin;
     @Autowired
     private SimpMessageSendingOperations messagingTemplate;
     @Autowired
@@ -34,8 +40,8 @@ public class WebSocketController {
     private GroupMessageService groupMessageService;
     @Autowired
     private OfflineMessageService offlineMessageService;
-//    @Autowired
-//    private WebEventListener webEventListener;
+    @Autowired
+    private UserMapper userMapper;
 
     /**
      * 私聊消息处理
@@ -79,13 +85,33 @@ public class WebSocketController {
         message.setSenderId(String.valueOf(senderId));
         message.setSendTime(LocalDateTime.now());
 
+        User sender = userMapper.selectById(senderId);
+        if (sender == null)throw new RuntimeException("用户不存在");
+        //构建完整信息VO
+        GroupMessageVO msgVO = new GroupMessageVO();
+        msgVO.setGroupId(message.getGroupId());
+        msgVO.setSenderId(String.valueOf(message.getSenderId()));
+        msgVO.setSenderNickname(sender.getNickname());
+        if (sender.getUserPic() != null && !sender.getUserPic().isEmpty()) {
+            if (!sender.getUserPic().startsWith("http")) {
+                msgVO.setSenderAvatar(serverDomin + "/file/access/" + sender.getUserPic());
+            } else {
+                msgVO.setSenderAvatar(sender.getUserPic());
+            }
+        } else {
+            msgVO.setSenderAvatar(serverDomin + "/file/access/"+"avatar/default.png"); // 或者设置默认头像URL
+        }
+        msgVO.setContent(message.getContent());
+        msgVO.setMsgType(message.getMsgType());
+        msgVO.setSendTime(message.getSendTime());
+
         log.info("群聊消息 groupId={} sender={} content={}", message.getGroupId(), senderId, message.getContent());
 
         //1.保存群聊消息
         groupMessageService.save(message);
 
         //2.推送到群组主题（topic）
-        messagingTemplate.convertAndSend("/topic/group/"+message.getGroupId(),message);
+        messagingTemplate.convertAndSend("/topic/group/"+message.getGroupId(),msgVO);
     }
 
     /**
